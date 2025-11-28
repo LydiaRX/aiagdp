@@ -1,4 +1,1630 @@
-<html>
-	Hello world
-</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LydiaRX AI Audit Agent | Clinical Document Analysis</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2'%3E%3Cpath d='M12 2L2 7l10 5 10-5-10-5z'/%3E%3Cpath d='M2 17l10 5 10-5'/%3E%3Cpath d='M2 12l10 5 10-5'/%3E%3C/svg%3E">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --primary-dark: #4f46e5;
+            --accent: #14b8a6;
+            --accent-light: #5eead4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-main: #fafbfc;
+            --bg-white: #ffffff;
+            --bg-glass: rgba(255, 255, 255, 0.8);
+            --bg-panel: #f8f9fc;
+            --text-dark: #1e293b;
+            --text-medium: #475569;
+            --text-light: #94a3b8;
+            --border-light: #e2e8f0;
+            --border-medium: #cbd5e1;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+            --shadow-xl: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+            --gradient-ai: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
+            --gradient-shine: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-main);
+            color: var(--text-dark);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Animated AI Background */
+        .ai-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                radial-gradient(circle at 20% 80%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(139, 92, 246, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(20, 184, 166, 0.05) 0%, transparent 40%),
+                var(--bg-main);
+            z-index: -1;
+        }
+
+        .ai-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image:
+                linear-gradient(rgba(99, 102, 241, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99, 102, 241, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -1;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* Left Panel - Chat Interface */
+        .chat-panel {
+            width: 42%;
+            background: var(--bg-white);
+            display: flex;
+            flex-direction: column;
+            border-radius: 24px;
+            box-shadow: var(--shadow-xl);
+            overflow: hidden;
+            border: 1px solid var(--border-light);
+        }
+
+        .chat-header {
+            background: var(--bg-white);
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .chat-header-avatar {
+            width: 48px;
+            height: 48px;
+            background: var(--gradient-ai);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 18px;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .chat-header-info h2 {
+            font-size: 17px;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        .chat-header-info span {
+            font-size: 13px;
+            color: var(--text-light);
+        }
+
+        .location-badge {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #92400e;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: var(--bg-panel);
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 14px 18px;
+            border-radius: 20px;
+            font-size: 14px;
+            line-height: 1.6;
+            animation: messageIn 0.3s ease-out;
+            box-shadow: var(--shadow-sm);
+        }
+
+        @keyframes messageIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.sent {
+            align-self: flex-end;
+            background: var(--gradient-ai);
+            color: white;
+            border-bottom-right-radius: 6px;
+        }
+
+        .message.received {
+            align-self: flex-start;
+            background: var(--bg-white);
+            color: var(--text-dark);
+            border-bottom-left-radius: 6px;
+            border: 1px solid var(--border-light);
+        }
+
+        .message-time {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 6px;
+        }
+
+        .message-sender {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            opacity: 0.9;
+        }
+
+        .message.received .message-sender {
+            color: var(--primary);
+        }
+
+        .file-attachment {
+            background: rgba(255,255,255,0.15);
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            backdrop-filter: blur(10px);
+        }
+
+        .message.received .file-attachment {
+            background: var(--bg-panel);
+        }
+
+        .file-icon {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 12px;
+            box-shadow: 0 4px 8px rgba(239, 68, 68, 0.3);
+        }
+
+        .file-info {
+            flex: 1;
+        }
+
+        .file-name {
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .file-size {
+            font-size: 11px;
+            opacity: 0.7;
+        }
+
+        .chat-input-area {
+            padding: 20px 24px;
+            background: var(--bg-white);
+            border-top: 1px solid var(--border-light);
+        }
+
+        .upload-zone {
+            border: 2px dashed var(--primary-light);
+            border-radius: 16px;
+            padding: 28px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.03), rgba(139, 92, 246, 0.03));
+            margin-bottom: 14px;
+        }
+
+        .upload-zone:hover {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(139, 92, 246, 0.08));
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .upload-icon {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+
+        .upload-text {
+            color: var(--primary);
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .upload-subtext {
+            font-size: 12px;
+            color: var(--text-light);
+            margin-top: 6px;
+        }
+
+        .analyze-btn {
+            width: 100%;
+            padding: 16px;
+            background: var(--gradient-ai);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Right Panel - Agent Intelligence */
+        .agent-panel {
+            width: 58%;
+            background: var(--bg-white);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-radius: 24px;
+            box-shadow: var(--shadow-xl);
+            border: 1px solid var(--border-light);
+        }
+
+        .agent-header {
+            background: var(--bg-white);
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .agent-title {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .ai-logo {
+            width: 44px;
+            height: 44px;
+            background: var(--gradient-ai);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ai-logo::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) rotate(45deg); }
+        }
+
+        .ai-logo svg {
+            width: 24px;
+            height: 24px;
+            fill: white;
+            z-index: 1;
+        }
+
+        .agent-title h2 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        .agent-title span {
+            font-size: 13px;
+            color: var(--text-light);
+        }
+
+        .status-badge {
+            padding: 8px 16px;
+            border-radius: 24px;
+            font-size: 13px;
+            font-weight: 500;
+            background: var(--bg-panel);
+            color: var(--text-medium);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-light);
+        }
+
+        .status-badge.active {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(20, 184, 166, 0.1));
+            color: var(--success);
+        }
+
+        .status-badge.active .status-dot {
+            background: var(--success);
+            animation: pulse-dot 2s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        .agent-content {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 16px;
+            padding: 16px;
+            overflow: hidden;
+            background: var(--bg-panel);
+        }
+
+        .panel-card {
+            background: var(--bg-white);
+            border-radius: 16px;
+            border: 1px solid var(--border-light);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s ease;
+        }
+
+        .panel-card:hover {
+            box-shadow: var(--shadow-md);
+        }
+
+        .panel-card-header {
+            padding: 14px 18px;
+            background: var(--bg-white);
+            border-bottom: 1px solid var(--border-light);
+            font-weight: 600;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-dark);
+        }
+
+        .panel-card-header .icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .icon-doc { background: linear-gradient(135deg, #fef3c7, #fde68a); }
+        .icon-neural { background: linear-gradient(135deg, #ddd6fe, #c4b5fd); }
+        .icon-safety { background: linear-gradient(135deg, #d1fae5, #a7f3d0); }
+        .icon-efficacy { background: linear-gradient(135deg, #dbeafe, #bfdbfe); }
+        .icon-result { background: linear-gradient(135deg, #d1fae5, #6ee7b7); }
+
+        .panel-card-content {
+            flex: 1;
+            overflow: auto;
+            padding: 16px;
+        }
+
+        /* Document Visualizer */
+        .document-visualizer {
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 11px;
+            line-height: 1.9;
+            white-space: pre-wrap;
+            color: var(--text-medium);
+        }
+
+        .chinese-text {
+            color: var(--warning);
+        }
+
+        .translated-text {
+            color: var(--success);
+            font-weight: 500;
+        }
+
+        .highlight-scan {
+            background: linear-gradient(90deg, rgba(251, 191, 36, 0.2), transparent);
+            animation: scanLine 0.5s ease-out;
+        }
+
+        @keyframes scanLine {
+            from { background: linear-gradient(90deg, rgba(251, 191, 36, 0.5), transparent); }
+            to { background: linear-gradient(90deg, rgba(251, 191, 36, 0.2), transparent); }
+        }
+
+        /* Neural Log */
+        .neural-log {
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 11px;
+            line-height: 1.7;
+        }
+
+        .log-entry {
+            padding: 4px 0;
+            animation: logIn 0.2s ease-out;
+        }
+
+        @keyframes logIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .log-timestamp {
+            color: var(--text-light);
+        }
+
+        .log-info { color: var(--primary); }
+        .log-success { color: var(--success); }
+        .log-warning { color: var(--warning); }
+        .log-process { color: #8b5cf6; }
+
+        /* Dashboard Cards */
+        .dashboard-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .data-card {
+            background: var(--bg-panel);
+            border-radius: 12px;
+            padding: 16px;
+            animation: cardIn 0.4s ease-out;
+            border: 1px solid var(--border-light);
+        }
+
+        @keyframes cardIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .data-card-title {
+            font-size: 11px;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .data-card-value {
+            font-size: 26px;
+            font-weight: 700;
+        }
+
+        .data-card-value.success { color: var(--success); }
+        .data-card-value.warning { color: var(--warning); }
+        .data-card-value.danger { color: var(--danger); }
+
+        .data-card-subtitle {
+            font-size: 12px;
+            color: var(--text-light);
+            margin-top: 4px;
+        }
+
+        /* Efficacy Graph */
+        .efficacy-graph {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .graph-container {
+            flex: 1;
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            padding: 20px 0;
+        }
+
+        .graph-bar {
+            flex: 1;
+            background: var(--gradient-ai);
+            border-radius: 8px 8px 0 0;
+            transition: height 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .graph-bar.control {
+            background: linear-gradient(180deg, #cbd5e1, #94a3b8);
+            box-shadow: none;
+        }
+
+        .graph-bar::after {
+            content: attr(data-value);
+            position: absolute;
+            top: -24px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        .graph-labels {
+            display: flex;
+            gap: 12px;
+        }
+
+        .graph-label {
+            flex: 1;
+            text-align: center;
+            font-size: 10px;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        /* Final Result Card */
+        .result-card {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, #059669, #10b981, #14b8a6);
+            border: none;
+        }
+
+        .result-card .panel-card-header {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        .result-card .icon-result {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .result-content {
+            text-align: center;
+            padding: 24px;
+        }
+
+        .result-score {
+            font-size: 72px;
+            font-weight: 800;
+            color: white;
+            text-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            letter-spacing: -2px;
+        }
+
+        .result-label {
+            font-size: 20px;
+            font-weight: 600;
+            color: rgba(255,255,255,0.95);
+            margin-top: 8px;
+        }
+
+        .result-details {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-top: 24px;
+        }
+
+        .result-detail {
+            text-align: center;
+        }
+
+        .result-detail-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .result-detail-label {
+            font-size: 12px;
+            color: rgba(255,255,255,0.8);
+            margin-top: 4px;
+        }
+
+        /* Idle State */
+        .idle-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-light);
+            text-align: center;
+            padding: 40px;
+        }
+
+        .idle-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--gradient-ai);
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 24px rgba(99, 102, 241, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .idle-icon::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.2), transparent);
+            animation: shine 3s infinite;
+        }
+
+        .idle-icon svg {
+            width: 40px;
+            height: 40px;
+            fill: white;
+            z-index: 1;
+        }
+
+        .idle-text {
+            font-size: 15px;
+            line-height: 1.6;
+            color: var(--text-medium);
+        }
+
+        .idle-text strong {
+            color: var(--primary);
+        }
+
+        /* Hidden class */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Upload Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: var(--bg-white);
+            border-radius: 24px;
+            padding: 32px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: var(--shadow-xl);
+            transform: scale(0.9) translateY(20px);
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .modal-header h3 {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        .modal-close {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: none;
+            background: var(--bg-panel);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: var(--text-medium);
+            transition: all 0.2s;
+        }
+
+        .modal-close:hover {
+            background: var(--border-light);
+        }
+
+        .modal-upload-area {
+            border: 2px dashed var(--primary-light);
+            border-radius: 16px;
+            padding: 48px 32px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.03), rgba(139, 92, 246, 0.03));
+            margin-bottom: 20px;
+        }
+
+        .modal-upload-area:hover {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(139, 92, 246, 0.08));
+            border-color: var(--primary);
+        }
+
+        .modal-upload-area.dragover {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(139, 92, 246, 0.12));
+            border-color: var(--primary);
+            border-style: solid;
+        }
+
+        .modal-upload-icon {
+            width: 64px;
+            height: 64px;
+            background: var(--gradient-ai);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .modal-upload-icon svg {
+            width: 32px;
+            height: 32px;
+            stroke: white;
+            fill: none;
+        }
+
+        .modal-upload-text {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 8px;
+        }
+
+        .modal-upload-subtext {
+            font-size: 13px;
+            color: var(--text-light);
+        }
+
+        .modal-file-input {
+            display: none;
+        }
+
+        .modal-file-list {
+            margin-bottom: 20px;
+        }
+
+        .modal-file-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: var(--bg-panel);
+            border-radius: 12px;
+            margin-bottom: 8px;
+        }
+
+        .modal-file-item .file-icon {
+            width: 36px;
+            height: 36px;
+            font-size: 10px;
+        }
+
+        .modal-file-item .file-info {
+            flex: 1;
+        }
+
+        .modal-file-remove {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            color: var(--text-light);
+            transition: all 0.2s;
+        }
+
+        .modal-file-remove:hover {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        .modal-submit {
+            width: 100%;
+            padding: 16px;
+            background: var(--gradient-ai);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+        }
+
+        .modal-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+        }
+
+        .modal-submit:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-medium);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-light);
+        }
+    </style>
+</head>
+<body>
+    <div class="ai-background"></div>
+    <div class="ai-grid"></div>
+
+    <div class="container">
+        <!-- Left Panel - Chat Interface -->
+        <div class="chat-panel">
+            <div class="chat-header">
+                <div class="chat-header-avatar">RC</div>
+                <div class="chat-header-info">
+                    <h2>Regulatory Collaboration</h2>
+                    <span>Cross-border Clinical Data Exchange</span>
+                </div>
+                <div class="location-badge">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+                        <circle cx="12" cy="10" r="3"/>
+                    </svg>
+                    San Francisco, CA
+                </div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="message received">
+                    <div class="message-sender">Dr. Chen Wei - Hangzhou Clinical Center</div>
+                    Good morning! We've completed the Phase 2 safety analysis for Ecnoglutide. The results are very promising - we're seeing excellent tolerability in the Chinese patient population.
+                    <div class="message-time">9:32 AM PST</div>
+                </div>
+
+                <div class="message sent">
+                    <div class="message-sender">Jennifer Adams - Regulatory Affairs, SF</div>
+                    Excellent news, Dr. Chen! Our team here in San Francisco is eager to review the data. Can you send over the complete safety documentation?
+                    <div class="message-time">9:34 AM PST</div>
+                </div>
+
+                <div class="message received">
+                    <div class="message-sender">Dr. Chen Wei - Hangzhou Clinical Center</div>
+                    Of course. I'm uploading the full safety data package now. It includes 847 patient records over 24 weeks with comprehensive adverse event tracking.
+                    <div class="file-attachment">
+                        <div class="file-icon">PDF</div>
+                        <div class="file-info">
+                            <div class="file-name">艾克诺肽_II期安全性报告.pdf</div>
+                            <div class="file-size">Ecnoglutide Phase 2 Safety Report • 24.7 MB</div>
+                        </div>
+                    </div>
+                    <div class="message-time">9:36 AM PST</div>
+                </div>
+
+                <div class="message sent">
+                    <div class="message-sender">Jennifer Adams - Regulatory Affairs, SF</div>
+                    Received! I'll run it through our AI analysis system to convert it to FDA format. This will help expedite our IND submission timeline.
+                    <div class="message-time">9:37 AM PST</div>
+                </div>
+            </div>
+
+            <div class="chat-input-area">
+                <div class="upload-zone" id="uploadZone">
+                    <div class="upload-icon">
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                    </div>
+                    <div class="upload-text">Upload Clinical Documents</div>
+                    <div class="upload-subtext">Drag & drop or click • PDF, DOCX • Chinese & English</div>
+                </div>
+                <button class="analyze-btn" id="analyzeBtn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                    </svg>
+                    Analyze with LydiaRX AI
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Panel - Agent Intelligence -->
+        <div class="agent-panel">
+            <div class="agent-header">
+                <div class="agent-title">
+                    <div class="ai-logo">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                            <path d="M2 17l10 5 10-5"/>
+                            <path d="M2 12l10 5 10-5"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2>LydiaRX AI Audit Agent</h2>
+                        <span>Powered by Advanced NLP</span>
+                    </div>
+                </div>
+                <div class="status-badge" id="statusBadge">
+                    <div class="status-dot"></div>
+                    Ready
+                </div>
+            </div>
+
+            <div class="agent-content" id="agentContent">
+                <!-- Idle State -->
+                <div class="idle-state" id="idleState" style="grid-column: 1 / -1; grid-row: 1 / -1;">
+                    <div class="idle-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                            <path d="M2 17l10 5 10-5"/>
+                            <path d="M2 12l10 5 10-5"/>
+                        </svg>
+                    </div>
+                    <div class="idle-text">
+                        <strong>LydiaRX AI Agent Ready</strong><br><br>
+                        Upload clinical documents and click <strong>"Analyze"</strong><br>
+                        to begin FDA compliance audit
+                    </div>
+                </div>
+
+                <!-- Document Visualizer -->
+                <div class="panel-card hidden" id="documentPanel">
+                    <div class="panel-card-header">
+                        <div class="icon icon-doc">📑</div>
+                        Document Visualizer
+                    </div>
+                    <div class="panel-card-content">
+                        <div class="document-visualizer" id="documentContent"></div>
+                    </div>
+                </div>
+
+                <!-- Neural Log -->
+                <div class="panel-card hidden" id="neuralPanel">
+                    <div class="panel-card-header">
+                        <div class="icon icon-neural">⚡</div>
+                        Neural Processing Log
+                    </div>
+                    <div class="panel-card-content">
+                        <div class="neural-log" id="neuralLog"></div>
+                    </div>
+                </div>
+
+                <!-- Safety Dashboard -->
+                <div class="panel-card hidden" id="safetyPanel">
+                    <div class="panel-card-header">
+                        <div class="icon icon-safety">🛡</div>
+                        Safety Signal Analysis
+                    </div>
+                    <div class="panel-card-content">
+                        <div class="dashboard-grid" id="safetyDashboard"></div>
+                    </div>
+                </div>
+
+                <!-- Efficacy Graph -->
+                <div class="panel-card hidden" id="efficacyPanel">
+                    <div class="panel-card-header">
+                        <div class="icon icon-efficacy">📊</div>
+                        Efficacy Metrics
+                    </div>
+                    <div class="panel-card-content">
+                        <div class="efficacy-graph" id="efficacyGraph"></div>
+                    </div>
+                </div>
+
+                <!-- Final Result -->
+                <div class="panel-card result-card hidden" id="resultPanel">
+                    <div class="panel-card-header">
+                        <div class="icon icon-result">✓</div>
+                        FDA Phase 3 Readiness Assessment
+                    </div>
+                    <div class="panel-card-content">
+                        <div class="result-content" id="resultContent"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Modal -->
+    <div class="modal-overlay" id="uploadModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Upload Clinical Documents</h3>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div class="modal-upload-area" id="modalUploadArea">
+                <div class="modal-upload-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                </div>
+                <div class="modal-upload-text">Drag & drop files here</div>
+                <div class="modal-upload-subtext">or click to browse • PDF, DOCX supported</div>
+                <input type="file" class="modal-file-input" id="fileInput" multiple accept=".pdf,.docx,.doc">
+            </div>
+            <div class="modal-file-list" id="fileList"></div>
+            <button class="modal-submit" id="modalSubmit" disabled>Upload & Add to Chat</button>
+        </div>
+    </div>
+
+    <script>
+        // Clinical document content in Chinese
+        const chineseDocument = [
+            '═══════════════════════════════════════════',
+            '艾克诺肽 (Ecnoglutide) II期临床试验',
+            '安全性数据汇总报告',
+            '杭州临床研究中心 - 机密文件',
+            '═══════════════════════════════════════════',
+            '',
+            '【试验概述】',
+            '试验编号: ECN-2024-CN-002',
+            '试验阶段: II期',
+            '患者总数: 847例',
+            '试验周期: 24周',
+            '适应症: 2型糖尿病',
+            '',
+            '【不良事件汇总】',
+            '',
+            '常见不良反应:',
+            '────────────────────────────────────',
+            '• 恶心 (Nausea)',
+            '  发生率: 18.4% (156/847)',
+            '  严重程度: 轻度至中度',
+            '  处理: 多数自行缓解',
+            '',
+            '• 腹泻 (Diarrhea)',
+            '  发生率: 12.1% (102/847)',
+            '  严重程度: 轻度',
+            '  处理: 对症治疗后缓解',
+            '',
+            '• 头痛 (Headache)',
+            '  发生率: 8.7% (74/847)',
+            '  严重程度: 轻度',
+            '  处理: 常规止痛药缓解',
+            '',
+            '• 注射部位反应 (Injection Site Reaction)',
+            '  发生率: 6.2% (53/847)',
+            '  严重程度: 轻度',
+            '  处理: 局部处理',
+            '',
+            '【严重不良事件】',
+            'SAE总数: 12例 (1.4%)',
+            '• 低血糖事件: 5例 (0.6%)',
+            '• 胰腺炎疑似: 2例 (0.2%) - 已排除',
+            '• 过敏反应: 3例 (0.4%)',
+            '• 其他: 2例 (0.2%)',
+            '',
+            '无死亡病例报告',
+            '',
+            '【疗效数据摘要】',
+            '────────────────────────────────────',
+            'HbA1c变化 (基线 vs 24周):',
+            '• 治疗组: -1.8% (p<0.001)',
+            '• 对照组: -0.3%',
+            '',
+            '体重变化:',
+            '• 治疗组: -7.2 kg (平均)',
+            '• 对照组: -0.8 kg',
+            '',
+            '【结论】',
+            '艾克诺肽在II期试验中展现出良好的',
+            '安全性和耐受性特征，支持进入III期',
+            '临床试验。',
+            '',
+            '═══════════════════════════════════════════',
+            '报告日期: 2024年11月',
+            '主要研究者: 陈伟 博士',
+            '═══════════════════════════════════════════'
+        ].join('\n');
+
+        // Translation mappings
+        const translations = {
+            '艾克诺肽': 'Ecnoglutide',
+            'II期临床试验': 'Phase 2 Clinical Trial',
+            '安全性数据汇总报告': 'Safety Data Summary Report',
+            '杭州临床研究中心': 'Hangzhou Clinical Research Center',
+            '机密文件': 'CONFIDENTIAL',
+            '试验概述': 'TRIAL OVERVIEW',
+            '试验编号': 'Trial ID',
+            '试验阶段': 'Phase',
+            '患者总数': 'Total Patients',
+            '试验周期': 'Duration',
+            '适应症': 'Indication',
+            '2型糖尿病': 'Type 2 Diabetes',
+            '不良事件汇总': 'ADVERSE EVENT SUMMARY',
+            '常见不良反应': 'Common Adverse Reactions',
+            '恶心': 'Nausea',
+            '腹泻': 'Diarrhea',
+            '头痛': 'Headache',
+            '注射部位反应': 'Injection Site Reaction',
+            '发生率': 'Incidence',
+            '严重程度': 'Severity',
+            '轻度至中度': 'Mild to Moderate',
+            '轻度': 'Mild',
+            '处理': 'Management',
+            '多数自行缓解': 'Mostly self-resolving',
+            '对症治疗后缓解': 'Resolved with symptomatic treatment',
+            '常规止痛药缓解': 'Resolved with standard analgesics',
+            '局部处理': 'Local treatment',
+            '严重不良事件': 'SERIOUS ADVERSE EVENTS',
+            'SAE总数': 'Total SAE',
+            '低血糖事件': 'Hypoglycemic Events',
+            '胰腺炎疑似': 'Suspected Pancreatitis',
+            '已排除': 'Ruled out',
+            '过敏反应': 'Allergic Reactions',
+            '其他': 'Other',
+            '无死亡病例报告': 'No deaths reported',
+            '疗效数据摘要': 'EFFICACY DATA SUMMARY',
+            '变化': 'Change',
+            '基线': 'Baseline',
+            '周': 'Week',
+            '治疗组': 'Treatment Group',
+            '对照组': 'Control Group',
+            '体重变化': 'Weight Change',
+            '平均': 'Average',
+            '结论': 'CONCLUSION',
+            '良好的': 'favorable',
+            '安全性和耐受性特征': 'safety and tolerability profile',
+            '支持进入III期': 'supports advancement to Phase 3',
+            '临床试验': 'clinical trials',
+            '报告日期': 'Report Date',
+            '年': '',
+            '月': '',
+            '主要研究者': 'Principal Investigator',
+            '陈伟 博士': 'Dr. Chen Wei',
+            '例': ' cases'
+        };
+
+        // Neural log entries
+        const logEntries = [
+            { type: 'info', text: 'Initializing LydiaRX AI Audit Agent v2.4.1' },
+            { type: 'info', text: 'Loading NLP models: zh-CN → en-US translation' },
+            { type: 'process', text: 'Connecting to OCR engine...' },
+            { type: 'success', text: 'OCR engine ready - Chinese character recognition enabled' },
+            { type: 'info', text: 'Starting document scan...' },
+            { type: 'process', text: 'Detecting document structure...' },
+            { type: 'success', text: 'Structure detected: Clinical Trial Safety Report' },
+            { type: 'process', text: 'Extracting text from PDF layers...' },
+            { type: 'success', text: 'Extracted 2,847 characters across 12 sections' },
+            { type: 'info', text: 'Beginning translation pipeline...' },
+            { type: 'process', text: 'Translating: 恶心 → Nausea' },
+            { type: 'process', text: 'Translating: 腹泻 → Diarrhea' },
+            { type: 'process', text: 'Translating: 头痛 → Headache' },
+            { type: 'process', text: 'Translating: 低血糖事件 → Hypoglycemic Events' },
+            { type: 'success', text: 'Translation complete: 98.7% confidence' },
+            { type: 'info', text: 'Analyzing safety signals...' },
+            { type: 'process', text: 'Comparing AE rates to FDA benchmarks...' },
+            { type: 'success', text: 'Safety profile within acceptable thresholds' },
+            { type: 'warning', text: 'Note: Monitor hypoglycemic events in Phase 3' },
+            { type: 'info', text: 'Extracting efficacy endpoints...' },
+            { type: 'process', text: 'HbA1c reduction: -1.8% (statistically significant)' },
+            { type: 'process', text: 'Weight reduction: -7.2 kg (clinically meaningful)' },
+            { type: 'success', text: 'Efficacy endpoints meet FDA guidance criteria' },
+            { type: 'info', text: 'Generating FDA compliance mapping...' },
+            { type: 'process', text: 'Mapping to ICH E6(R2) format...' },
+            { type: 'process', text: 'Generating MedDRA coding for adverse events...' },
+            { type: 'success', text: 'FDA format conversion complete' },
+            { type: 'info', text: 'Calculating Phase 3 readiness score...' },
+            { type: 'success', text: 'AUDIT COMPLETE - Generating final report' }
+        ];
+
+        // State management
+        let isAnalyzing = false;
+        let uploadedFiles = [];
+
+        // DOM Elements
+        const chatMessages = document.getElementById('chatMessages');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const statusBadge = document.getElementById('statusBadge');
+        const idleState = document.getElementById('idleState');
+        const documentPanel = document.getElementById('documentPanel');
+        const neuralPanel = document.getElementById('neuralPanel');
+        const safetyPanel = document.getElementById('safetyPanel');
+        const efficacyPanel = document.getElementById('efficacyPanel');
+        const resultPanel = document.getElementById('resultPanel');
+        const documentContent = document.getElementById('documentContent');
+        const neuralLog = document.getElementById('neuralLog');
+        const safetyDashboard = document.getElementById('safetyDashboard');
+        const efficacyGraph = document.getElementById('efficacyGraph');
+        const resultContent = document.getElementById('resultContent');
+        const uploadModal = document.getElementById('uploadModal');
+        const modalClose = document.getElementById('modalClose');
+        const modalUploadArea = document.getElementById('modalUploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileList = document.getElementById('fileList');
+        const modalSubmit = document.getElementById('modalSubmit');
+
+        // Modal functions
+        function openModal() {
+            uploadModal.classList.add('active');
+        }
+
+        function closeModal() {
+            uploadModal.classList.remove('active');
+            uploadedFiles = [];
+            renderFileList();
+        }
+
+        function renderFileList() {
+            fileList.innerHTML = '';
+            uploadedFiles.forEach(function(file, index) {
+                var item = document.createElement('div');
+                item.className = 'modal-file-item';
+                item.innerHTML = '<div class="file-icon">PDF</div>' +
+                    '<div class="file-info">' +
+                    '<div class="file-name">' + file.name + '</div>' +
+                    '<div class="file-size">' + (file.size / 1024 / 1024).toFixed(2) + ' MB</div>' +
+                    '</div>' +
+                    '<button class="modal-file-remove" data-index="' + index + '">&times;</button>';
+                fileList.appendChild(item);
+            });
+            modalSubmit.disabled = uploadedFiles.length === 0;
+        }
+
+        function handleFiles(files) {
+            for (var i = 0; i < files.length; i++) {
+                uploadedFiles.push(files[i]);
+            }
+            renderFileList();
+        }
+
+        // Add chat message
+        function addChatMessage(text, isSent, hasFile, fileName) {
+            var message = document.createElement('div');
+            message.className = 'message ' + (isSent ? 'sent' : 'received');
+
+            var sender = isSent ? 'Jennifer Adams - Regulatory Affairs, SF' : 'Dr. Chen Wei - Hangzhou Clinical Center';
+            var time = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ' PST';
+
+            var html = '<div class="message-sender">' + sender + '</div>' + text;
+            if (hasFile) {
+                html += '<div class="file-attachment">' +
+                    '<div class="file-icon">PDF</div>' +
+                    '<div class="file-info">' +
+                    '<div class="file-name">' + (fileName || '艾克诺肽_II期安全性报告.pdf') + '</div>' +
+                    '<div class="file-size">Processing complete • FDA format ready</div>' +
+                    '</div></div>';
+            }
+            html += '<div class="message-time">' + time + '</div>';
+
+            message.innerHTML = html;
+            chatMessages.appendChild(message);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Add log entry
+        function addLogEntry(entry) {
+            var logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
+            var timestamp = new Date().toLocaleTimeString('en-US', { hour12: false });
+            logEntry.innerHTML = '<span class="log-timestamp">[' + timestamp + ']</span>' +
+                '<span class="log-' + entry.type + '"> ' + entry.text + '</span>';
+            neuralLog.appendChild(logEntry);
+            neuralLog.scrollTop = neuralLog.scrollHeight;
+        }
+
+        // Simulate OCR scanning effect
+        async function simulateOCR() {
+            documentContent.innerHTML = '';
+            var lines = chineseDocument.split('\n');
+
+            for (var i = 0; i < lines.length; i++) {
+                var line = document.createElement('div');
+                line.className = 'chinese-text highlight-scan';
+                line.textContent = lines[i];
+                documentContent.appendChild(line);
+                await sleep(50);
+                documentContent.scrollTop = documentContent.scrollHeight;
+            }
+        }
+
+        // Simulate translation effect
+        async function simulateTranslation() {
+            var content = documentContent.innerHTML;
+
+            for (var chinese in translations) {
+                if (translations.hasOwnProperty(chinese) && content.includes(chinese)) {
+                    content = content.split(chinese).join('<span class="translated-text">' + translations[chinese] + '</span>');
+                    documentContent.innerHTML = content;
+                    await sleep(80);
+                }
+            }
+        }
+
+        // Add safety data card
+        function addSafetyCard(title, value, subtitle, type) {
+            var card = document.createElement('div');
+            card.className = 'data-card';
+            card.innerHTML = '<div class="data-card-title">' + title + '</div>' +
+                '<div class="data-card-value ' + (type || '') + '">' + value + '</div>' +
+                '<div class="data-card-subtitle">' + subtitle + '</div>';
+            safetyDashboard.appendChild(card);
+        }
+
+        // Create efficacy graph
+        function createEfficacyGraph() {
+            efficacyGraph.innerHTML = '<div class="graph-container">' +
+                '<div class="graph-bar" style="height: 0%" data-value="-1.8%"></div>' +
+                '<div class="graph-bar control" style="height: 0%" data-value="-0.3%"></div>' +
+                '<div class="graph-bar" style="height: 0%" data-value="-7.2kg"></div>' +
+                '<div class="graph-bar control" style="height: 0%" data-value="-0.8kg"></div>' +
+                '</div>' +
+                '<div class="graph-labels">' +
+                '<div class="graph-label">HbA1c<br>Treatment</div>' +
+                '<div class="graph-label">HbA1c<br>Control</div>' +
+                '<div class="graph-label">Weight<br>Treatment</div>' +
+                '<div class="graph-label">Weight<br>Control</div>' +
+                '</div>';
+
+            setTimeout(function() {
+                var bars = efficacyGraph.querySelectorAll('.graph-bar');
+                bars[0].style.height = '90%';
+                bars[1].style.height = '15%';
+                bars[2].style.height = '80%';
+                bars[3].style.height = '10%';
+            }, 100);
+        }
+
+        // Show final result
+        function showFinalResult() {
+            resultContent.innerHTML = '<div class="result-score">87%</div>' +
+                '<div class="result-label">FDA Phase 3 Ready</div>' +
+                '<div class="result-details">' +
+                '<div class="result-detail"><div class="result-detail-value">847</div><div class="result-detail-label">Patients Analyzed</div></div>' +
+                '<div class="result-detail"><div class="result-detail-value">1.4%</div><div class="result-detail-label">SAE Rate</div></div>' +
+                '<div class="result-detail"><div class="result-detail-value">-1.8%</div><div class="result-detail-label">HbA1c Reduction</div></div>' +
+                '</div>';
+        }
+
+        // Helper function
+        function sleep(ms) {
+            return new Promise(function(resolve) { setTimeout(resolve, ms); });
+        }
+
+        // Main analysis flow
+        async function startAnalysis() {
+            if (isAnalyzing) return;
+            isAnalyzing = true;
+
+            analyzeBtn.disabled = true;
+            statusBadge.innerHTML = '<div class="status-dot"></div>Processing';
+            statusBadge.classList.add('active');
+
+            addChatMessage('Initiating LydiaRX AI audit of the Ecnoglutide Phase 2 safety report. The agent will scan, translate, and assess FDA compliance.', true, false);
+
+            await sleep(500);
+            idleState.classList.add('hidden');
+            documentPanel.classList.remove('hidden');
+            neuralPanel.classList.remove('hidden');
+
+            await sleep(300);
+
+            var logPromise = (async function() {
+                for (var i = 0; i < 9; i++) {
+                    addLogEntry(logEntries[i]);
+                    await sleep(300);
+                }
+            })();
+
+            await simulateOCR();
+            await logPromise;
+
+            for (var i = 9; i < 15; i++) {
+                addLogEntry(logEntries[i]);
+                await sleep(200);
+            }
+            await simulateTranslation();
+
+            await sleep(500);
+            safetyPanel.classList.remove('hidden');
+
+            for (var i = 15; i < 19; i++) {
+                addLogEntry(logEntries[i]);
+                await sleep(400);
+            }
+
+            await sleep(300);
+            addSafetyCard('Nausea Rate', '18.4%', 'Within FDA tolerance (< 25%)', 'warning');
+            await sleep(400);
+            addSafetyCard('SAE Rate', '1.4%', 'Excellent safety profile', 'success');
+            await sleep(400);
+            addSafetyCard('Deaths', '0', 'No mortality events', 'success');
+
+            await sleep(500);
+            efficacyPanel.classList.remove('hidden');
+
+            for (var i = 19; i < 23; i++) {
+                addLogEntry(logEntries[i]);
+                await sleep(350);
+            }
+
+            createEfficacyGraph();
+
+            await sleep(600);
+            for (var i = 23; i < logEntries.length; i++) {
+                addLogEntry(logEntries[i]);
+                await sleep(400);
+            }
+
+            await sleep(800);
+
+            documentPanel.classList.add('hidden');
+            safetyPanel.style.gridColumn = '1';
+            efficacyPanel.style.gridColumn = '2';
+            resultPanel.classList.remove('hidden');
+            showFinalResult();
+
+            statusBadge.innerHTML = '<div class="status-dot" style="background: var(--success);"></div>Complete';
+            statusBadge.classList.remove('active');
+
+            await sleep(1000);
+            addChatMessage('Audit complete! The Ecnoglutide data shows an 87% FDA Phase 3 readiness score. Safety profile is favorable with only 1.4% SAE rate. Recommend proceeding with IND submission.', true, true);
+
+            analyzeBtn.disabled = false;
+            isAnalyzing = false;
+        }
+
+        // Event listeners
+        analyzeBtn.addEventListener('click', startAnalysis);
+
+        document.getElementById('uploadZone').addEventListener('click', openModal);
+
+        modalClose.addEventListener('click', closeModal);
+
+        uploadModal.addEventListener('click', function(e) {
+            if (e.target === uploadModal) closeModal();
+        });
+
+        modalUploadArea.addEventListener('click', function() {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', function(e) {
+            handleFiles(e.target.files);
+        });
+
+        modalUploadArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            modalUploadArea.classList.add('dragover');
+        });
+
+        modalUploadArea.addEventListener('dragleave', function() {
+            modalUploadArea.classList.remove('dragover');
+        });
+
+        modalUploadArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            modalUploadArea.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        fileList.addEventListener('click', function(e) {
+            if (e.target.classList.contains('modal-file-remove')) {
+                var index = parseInt(e.target.getAttribute('data-index'));
+                uploadedFiles.splice(index, 1);
+                renderFileList();
+            }
+        });
+
+        modalSubmit.addEventListener('click', function() {
+            if (uploadedFiles.length > 0) {
+                var fileNames = uploadedFiles.map(function(f) { return f.name; }).join(', ');
+                addChatMessage('I have uploaded additional clinical documents for analysis: ' + fileNames, false, true, uploadedFiles[0].name);
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
